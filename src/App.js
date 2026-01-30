@@ -1,53 +1,65 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
+import { getUserProfile } from './utils/storage';
+import Onboarding from './components/Onboarding';
+import Dashboard from './components/Dashboard';
+import Archive from './components/Archive';
+import { LayoutDashboard, Archive as ArchiveIcon, Settings } from 'lucide-react';
 import './App.css';
 
 function App() {
-  const [todos, setTodos] = useState([]);
+  const [userProfile, setUserProfile] = useState(null);
+  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'archive', 'settings'
 
-  useEffect(()=>{
-    const storageTodos = JSON.parse(localStorage.getItem('todos'));
-    if(storageTodos && storageTodos.length>0){
-      setTodos(storageTodos);
-    }   
-  },[])
+  useEffect(() => {
+    const profile = getUserProfile();
+    setUserProfile(profile);
+  }, []);
 
-  useEffect(()=>{
-    localStorage.setItem('todos', JSON.stringify(todos));
-  },[todos]);
+  const handleOnboardingComplete = (profile) => {
+    setUserProfile(profile);
+    setActiveTab('dashboard');
+  };
 
-  function addTodo(text){
-    setTodos([...todos,text]);
-  }
+  if (!userProfile) return <div className="loading">Loading...</div>;
 
-  function removeTodo(index){
-    setTodos(todos.filter((todos, i) => i !== index));
-  }
-
-  function updateTodo(index,text){
-    const newTodos = [...todos];
-    newTodos[index] = text;
-    setTodos(newTodos);
+  if (!userProfile.onboardingComplete) {
+    return <Onboarding onComplete={handleOnboardingComplete} initialProfile={userProfile} />;
   }
 
   return (
-    <div>
-      <h1>TODO List</h1>
-      <form onSubmit={(e)=>{
-        e.preventDefault();
-        addTodo(e.target.elements.todo.value);
-        e.target.elements.todo.value='';
-      }}>
-        <input type="text" name="todo" />
-        <button type="submit">Add Todo</button>
-      </form>
-      <ul>
-        {todos.map((todo,index)=> (
-          <li key={index}>
-            <input type="text" value={todo} onChange={(e)=>updateTodo(index,e.target.value)} />
-            <button onClick={()=>removeTodo(index)}>Remove</button>
+    <div className="app-container">
+      <nav className="sidebar">
+        <div className="sidebar-brand">
+          <h2>SpendWise</h2>
+        </div>
+        <ul className="sidebar-nav">
+          <li className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => setActiveTab('dashboard')}>
+            <LayoutDashboard size={20} /> <span>Dashboard</span>
           </li>
-        ))}
-      </ul>
+          <li className={activeTab === 'archive' ? 'active' : ''} onClick={() => setActiveTab('archive')}>
+            <ArchiveIcon size={20} /> <span>Archive</span>
+          </li>
+          <li className={activeTab === 'settings' ? 'active' : ''} onClick={() => setActiveTab('settings')}>
+            <Settings size={20} /> <span>Settings</span>
+          </li>
+        </ul>
+      </nav>
+
+      <main className="main-content">
+        {activeTab === 'dashboard' && <Dashboard userProfile={userProfile} />}
+        {activeTab === 'archive' && <Archive />}
+        {activeTab === 'settings' && (
+           <div className="settings-page">
+             <div className="card">
+               <h2>Settings</h2>
+               <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>Update your income sources and profile settings.</p>
+               <button className="btn-add" onClick={() => setUserProfile({ ...userProfile, onboardingComplete: false })}>
+                 Edit Income Sources
+               </button>
+             </div>
+           </div>
+        )}
+      </main>
     </div>
   );
 }
